@@ -265,10 +265,10 @@ function App() {
               style={{ width: `${sidebarWidth}px` }}
             >
               {/* Toolbar */}
-              <div className="p-3 border-b border-slate-200 flex flex-col gap-3 bg-slate-50/70">
+              <div className="p-4 border-b border-slate-200 flex flex-col gap-4 bg-slate-50/70">
 
                 {/* Fuente */}
-                <div className="flex flex-col gap-1">
+                <div className="flex flex-col gap-1.5">
                   <label
                     htmlFor="font-select"
                     className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide"
@@ -356,22 +356,27 @@ function App() {
                     <p className="text-sm text-slate-400">Vacío</p>
                   </div>
                 ) : (
-                  <div className="p-3 flex flex-wrap gap-2 content-start">
-                    {pages.flat().map((name, index) =>
-                      name && name.trim() ? (
-                        <NameItem
-                          key={index}
-                          name={name}
-                          onEdit={(newName) => editName(index, newName)}
-                          onRemove={() => removeName(index)}
-                        />
-                      ) : null
-                    )}
+                  <div className="py-1 divide-y divide-slate-100">
+                    {pages.flat().reduce((acc, name, index) => {
+                      if (name && name.trim()) {
+                        acc.items.push(
+                          <NameItem
+                            key={index}
+                            name={name}
+                            index={acc.visible}
+                            onEdit={(newName) => editName(index, newName)}
+                            onRemove={() => removeName(index)}
+                          />
+                        )
+                        acc.visible++
+                      }
+                      return acc
+                    }, { items: [], visible: 0 }).items}
                   </div>
                 )}
               </div>
 
-              <div className="p-3 border-t border-slate-200 flex flex-col gap-2">
+              <div className="p-4 border-t border-slate-200 flex flex-col gap-2.5">
                 <Button
                   onClick={() => setShowImport(true)}
                   className="!w-full !justify-center"
