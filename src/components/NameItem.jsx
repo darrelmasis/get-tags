@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react'
 import { X } from 'lucide-react'
+import Button from './Button'
 
 function NameItem({ name, onEdit, onRemove }) {
   const [editing, setEditing] = useState(false)
@@ -41,12 +42,15 @@ function NameItem({ name, onEdit, onRemove }) {
       <span onClick={() => { setVal(name); setEditing(true) }} className="leading-none">
         {name}
       </span>
-      <button
+      <Button
+        variant="ghost"
+        size="sm"
         onClick={(e) => { e.stopPropagation(); onRemove() }}
-        className="p-0.5 rounded-full text-slate-400 hover:text-red-500 hover:bg-red-50 transition-colors"
+        className="!p-0.5 !rounded-full text-slate-400 hover:!text-red-500 hover:!bg-red-50"
+        aria-label="Eliminar nombre"
       >
         <X className="w-3.5 h-3.5" />
-      </button>
+      </Button>
     </span>
   )
 }
