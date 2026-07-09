@@ -1,0 +1,156 @@
+@import "tailwindcss";
+
+@theme {
+  --font-futura: "Futura LT Condensed Bold", "Barlow Condensed", sans-serif;
+  --color-primary: #2563eb;
+  --color-primary-hover: #1d4ed8;
+  --color-danger: #dc2626;
+  --color-danger-hover: #b91c1c;
+}
+
+/* ============================================
+   CURSOR POINTER GLOBAL
+   ============================================ */
+button,
+[role="button"],
+a,
+input[type="submit"],
+input[type="button"],
+label[for] {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"]:disabled {
+  cursor: not-allowed;
+}
+
+/* ============================================
+   FUENTE FUTURA LT - Colocar en /public/fonts/
+   ============================================ */
+@font-face {
+  font-family: "Futura LT Condensed Bold";
+  src:
+    url("/fonts/FuturaLT-CondensedBold.woff2") format("woff2"),
+    url("/fonts/FuturaLT-CondensedBold.woff") format("woff"),
+    url("/fonts/FuturaLT-CondensedBold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
+/* ============================================
+   PÁGINA - Landscape Letter
+   ============================================ */
+.page {
+  width: 1056px;
+  height: 816px;
+  padding: 45.35px;
+  box-sizing: border-box;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background: white;
+}
+
+/* ============================================
+   GRID DE TARJETAS (3 columnas x 5 filas)
+   ============================================ */
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 320.63px);
+  grid-template-rows: repeat(5, 151.18px);
+  gap: 0;
+}
+
+/* ============================================
+   TARJETA INDIVIDUAL - 8.5cm x 4cm
+   ============================================ */
+.card {
+  width: 320.63px;
+  height: 151.18px;
+  border: 1px solid #d1d5db;
+  border-radius: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: white;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+/* ============================================
+   TEXTO DE TARJETA - 60pt, tracking -10
+   ============================================ */
+.card-text {
+  font-family: var(--font-futura);
+  font-size: 85px;
+  font-weight: 700;
+  letter-spacing: -2px;
+  line-height: 1.1;
+  text-transform: uppercase;
+  color: black;
+  text-align: center;
+  padding: 4px 8px;
+  white-space: nowrap;
+}
+
+/* ============================================
+   NO PRINT - UI Controls
+   ============================================ */
+.no-print {
+  print-color-adjust: exact;
+  -webkit-print-color-adjust: exact;
+}
+
+/* ============================================
+   PRINT AREA - Oculto en pantalla, visible al imprimir
+   ============================================ */
+#print-area {
+  display: none;
+}
+
+/* ============================================
+   ESTILOS DE IMPRESIÓN
+   ============================================ */
+@media print {
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: white !important;
+  }
+
+  /* Ocultar todo excepto print-area */
+  body > * {
+    display: none !important;
+  }
+
+  /* Mostrar print-area */
+  #print-area {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+  }
+
+  .print-page {
+    page-break-after: always;
+    page-break-inside: avoid;
+    margin: 0;
+    padding: 0;
+  }
+
+  .print-page:last-child {
+    page-break-after: auto;
+  }
+
+  @page {
+    size: 27.94cm 21.59cm landscape;
+    margin: 0;
+  }
+}
