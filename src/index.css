@@ -45,7 +45,7 @@ button:disabled,
 .page {
   width: 1056px;
   height: 816px;
-  padding: 45.35px;
+  padding: 30px;
   box-sizing: border-box;
   display: flex;
   justify-content: center;
@@ -77,6 +77,27 @@ button:disabled,
   background: white;
   box-sizing: border-box;
   overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+
+.card.empty-card {
+  border: 2px dashed #d1d5db;
+  background: #fafafa;
+}
+
+.card:not(.empty-card):hover {
+  border-color: #94a3b8;
+  box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+}
+
+.card.empty-card:hover {
+  border-color: #94a3b8;
+  background: #f1f5f9;
+}
+
+.card.empty-card:hover .empty-card-icon {
+  color: #94a3b8;
 }
 
 /* ============================================
@@ -146,7 +167,6 @@ button:disabled,
     page-break-after: always;
     page-break-inside: avoid;
     margin: 0;
-    padding: 0;
   }
 
   .print-page:last-child {
