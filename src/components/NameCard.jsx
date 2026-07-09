@@ -3,7 +3,7 @@ import { Plus } from 'lucide-react'
 
 const MAX_TEXT_WIDTH = 319
 
-function NameCard({ name, onEdit, fontFamily, showLogo = false }) {
+function NameCard({ name, onEdit, fontFamily, showLogo = false, borderRadius, showBorders = true }) {
   const spanRef = useRef(null)
   const [fontSize, setFontSize] = useState(85)
   const [editing, setEditing] = useState(false)
@@ -90,7 +90,8 @@ function NameCard({ name, onEdit, fontFamily, showLogo = false }) {
 
   return (
     <div
-      className={`card group${!name && onEdit && !editing ? ' empty-card' : ''}`}
+      className={`card group${!name ? ' is-empty' : ''}${!showBorders ? ' no-border' : ''}${!name && onEdit && !editing ? ' empty-card' : ''}`}
+      style={borderRadius != null ? { borderRadius: `${borderRadius}px` } : undefined}
       onClick={onEdit && !editing ? handleClick : undefined}
       tabIndex={onEdit && !editing ? 0 : undefined}
       role={onEdit ? "button" : undefined}

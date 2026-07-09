@@ -7,7 +7,7 @@ const PAGE_WIDTH = 1056
 const PAGE_HEIGHT = 816
 const CARDS_PER_PAGE = 15
 
-function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPrint, canPrint, onAddPage, onRemovePage, pagesLength, fontFamily }) {
+function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPrint, canPrint, onAddPage, onRemovePage, pagesLength, fontFamily, borderRadius, showBorders }) {
   const previewRef = useRef(null)
   const inputRef = useRef(null)
   const [previewSize, setPreviewSize] = useState({ w: 0, h: 0 })
@@ -99,6 +99,8 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPr
                       onEdit={(val) => onEdit(currentPage * 15 + index, val)}
                       showLogo={totalNames === 0 && index === Math.floor(CARDS_PER_PAGE / 2)}
                       fontFamily={fontFamily}
+                      borderRadius={borderRadius}
+                      showBorders={showBorders}
                     />
                   ))}
                 </div>
