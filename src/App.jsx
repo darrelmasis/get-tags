@@ -1,265 +1,344 @@
-import { useState, useRef, useEffect } from 'react'
-import { createPortal } from 'react-dom'
-import { FileUp, List, Printer, Download, FileText, X } from 'lucide-react'
-import NameInput from './components/NameInput'
-import NameItem from './components/NameItem'
-import CardPreview from './components/CardPreview'
-import PrintLayout from './components/PrintLayout'
-import ImportNames from './components/ImportNames'
-import useLocalStorage from './hooks/useLocalStorage'
+import { useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { FileUp, Download, LayoutGrid, Type } from "lucide-react"
+import NameItem from "./components/NameItem";
+import Button from "./components/Button";
+import CardPreview from "./components/CardPreview";
+import PrintLayout from "./components/PrintLayout";
+import ImportNames from "./components/ImportNames";
+import useLocalStorage from "./hooks/useLocalStorage";
+import { FONTS, loadGoogleFont } from "./fonts";
+import {
+  chunkIntoPages,
+  flattenPages,
+  countFilled,
+  setCard,
+  importIntoPages,
+  addPage as addPageToState,
+  removeLastPage,
+  clearPages,
+} from "./lib/pages";
 
 function App() {
-  const [names, setNames] = useLocalStorage('fichas-list', [])
-  const [currentPage, setCurrentPage] = useState(0)
-  const [showSidebar, setShowSidebar] = useState(false)
-  const [showImport, setShowImport] = useState(false)
-  const printRef = useRef(null)
+  const [pages, setPages] = useLocalStorage("fichas-pages", [[]]);
+  const [currentPage, setCurrentPage] = useState(0);
+  const [showImport, setShowImport] = useState(false);
+  const [fontIndex, setFontIndex] = useLocalStorage("fichas-font-v2", 1)
+  const [sidebarOpen, setSidebarOpen] = useLocalStorage("fichas-sidebar", true)
+  const [sidebarWidth, setSidebarWidth] = useLocalStorage("fichas-sidebar-width", 224)
+  const printRef = useRef(null);
+
+  const totalFilled = countFilled(pages)
+
+  const editName = (absIndex, newName) => {
+    setPages((prev) => setCard(prev, absIndex, newName))
+  }
+
+  const removeName = (absIndex) => {
+    editName(absIndex, '')
+  }
 
   const addName = (name) => {
-    if (name.trim()) {
-      setNames([...names, name.trim().toUpperCase()])
-    }
+    if (!name.trim()) return
+    setPages((prev) => {
+      const flat = flattenPages(prev).filter((n) => n && n.trim())
+      return chunkIntoPages([...flat, name.trim().toUpperCase()])
+    })
   }
 
   const importNames = (newNames) => {
-    const upper = newNames.map((n) => n.toUpperCase())
-    setNames([...names, ...upper])
+    setPages((prev) => importIntoPages(prev, newNames))
   }
 
-  const removeName = (index) => {
-    setNames(names.filter((_, i) => i !== index))
+  const addPage = () => {
+    setPages((prev) => addPageToState(prev))
+    setCurrentPage(pages.length)
   }
 
-  const editName = (index, newName) => {
-    if (newName.trim()) {
-      const updated = [...names]
-      updated[index] = newName.trim().toUpperCase()
-      setNames(updated)
-    }
+  const removePage = () => {
+    setPages((prev) => removeLastPage(prev))
   }
 
   const clearAll = () => {
-    if (confirm('¿Eliminar todos los nombres?')) {
-      setNames([])
+    if (confirm("¿Eliminar todos los nombres?")) {
+      setPages(clearPages())
       setCurrentPage(0)
     }
-  }
+  };
 
   const handlePrint = () => {
-    window.print()
-  }
+    window.print();
+  };
 
   const handleDownloadPDF = async () => {
-    const { jsPDF } = await import('jspdf')
+    const { jsPDF } = await import("jspdf");
+    const doc = new jsPDF({ orientation: "landscape", unit: "in", format: "letter" });
 
-    const doc = new jsPDF({
-      orientation: 'landscape',
-      unit: 'in',
-      format: 'letter',
-    })
+    const area = document.getElementById("print-area");
+    if (!area) return;
 
-    // Try to load Futura LT font, fallback to Helvetica
-    let fontName = 'Helvetica'
+    // Capture the real rendered pages so the PDF matches the screen (WYSIWYG)
     try {
-      const res = await fetch('/fonts/FuturaLT-CondensedBold.ttf')
-      if (res.ok) {
-        const blob = await res.blob()
-        const b64 = await new Promise((r) => {
-          const fr = new FileReader()
-          fr.onload = () => r(fr.result.split(',')[1])
-          fr.readAsDataURL(blob)
-        })
-        doc.addFileToVFS('FuturaLT.ttf', b64)
-        doc.addFont('FuturaLT.ttf', 'FuturaLT', 'bold')
-        fontName = 'FuturaLT'
+      const { default: html2canvas } = await import("html2canvas");
+      const prevVisibility = area.style.visibility;
+      area.style.visibility = "visible";
+      try {
+        const pageEls = area.querySelectorAll(".print-page");
+        for (let i = 0; i < pageEls.length; i++) {
+          const canvas = await html2canvas(pageEls[i], {
+            scale: 2,
+            backgroundColor: "#ffffff",
+            logging: false,
+          });
+          if (i > 0) doc.addPage();
+          doc.addImage(canvas.toDataURL("image/png"), "PNG", 0, 0, 11, 8.5);
+        }
+        doc.save("fichas.pdf");
+        return;
+      } finally {
+        area.style.visibility = prevVisibility;
       }
-    } catch {}
-
-    const cardW = 3.346
-    const cardH = 1.575
-    const radius = 0.15
-
-    const gridW = 3 * cardW
-    const gridH = 5 * cardH
-    const startX = (11 - gridW) / 2
-    const startY = (8.5 - gridH) / 2
-
-    const pagesData = []
-    for (let i = 0; i < names.length; i += 15) {
-      pagesData.push(names.slice(i, i + 15))
+    } catch (err) {
+      console.error("No se pudo generar el PDF con html2canvas:", err);
     }
-    if (pagesData.length === 0) pagesData.push([])
 
+    // Fallback: text-only rendering
+    const pagesData = pages.length ? pages : [[]];
     for (let p = 0; p < pagesData.length; p++) {
-      if (p > 0) doc.addPage()
-
+      if (p > 0) doc.addPage();
+      doc.setFont("helvetica", "bold");
+      doc.setTextColor(0);
       for (let row = 0; row < 5; row++) {
         for (let col = 0; col < 3; col++) {
-          const idx = row * 3 + col
-          const name = pagesData[p][idx] || ''
-          const x = startX + col * cardW
-          const y = startY + row * cardH
-
-          doc.setDrawColor(209, 213, 219)
-          doc.setLineWidth(0.01)
-          doc.roundedRect(x, y, cardW, cardH, radius, radius, 'S')
-
-          if (name) {
-            doc.setFont(fontName, 'bold')
-            doc.setFontSize(fontName === 'FuturaLT' ? 60 : 36)
-            doc.setTextColor(0)
-            doc.text(name, x + cardW / 2, y + cardH / 2, {
-              align: 'center',
-              baseline: 'middle',
-            })
+          const idx = row * 3 + col;
+          const name = pagesData[p][idx] || "";
+          if (!name) continue;
+          let fontSize = 36;
+          doc.setFontSize(fontSize);
+          while (doc.getTextWidth(name) > 3.2 && fontSize > 10) {
+            fontSize -= 1;
+            doc.setFontSize(fontSize);
           }
+          doc.text(name, 0.6 + col * 3.346 + 1.673, 0.4 + row * 1.575 + 0.787, {
+            align: "center",
+            baseline: "middle",
+          });
         }
       }
     }
+    doc.save("fichas.pdf");
+  };
 
-    doc.save('fichas.pdf')
-  }
-
-  // Group names into pages of 15
-  const pages = []
-  for (let i = 0; i < names.length; i += 15) {
-    pages.push(names.slice(i, i + 15))
-  }
-
-  // Reset current page when names change
+  // Reset current page if it falls outside the available pages
   useEffect(() => {
     if (currentPage >= pages.length && pages.length > 0) {
-      setCurrentPage(pages.length - 1)
+      setCurrentPage(pages.length - 1);
     }
-  }, [names.length, pages.length, currentPage])
+  }, [pages, currentPage]);
+
+  useEffect(() => {
+    loadGoogleFont(FONTS[fontIndex]);
+  }, [fontIndex]);
+
+  const dragStartX = useRef(null)
+  const dragStartWidth = useRef(null)
+  const [dragging, setDragging] = useState(false)
+  const MIN_WIDTH = 180
+  const MAX_WIDTH = 420
+  const COLLAPSE_THRESHOLD = 64
+  const CLICK_THRESHOLD = 6
+
+  const onNotchPointerDown = (e) => {
+    e.preventDefault()
+    dragStartX.current = e.clientX
+    dragStartWidth.current = sidebarOpen ? sidebarWidth : 0
+    setDragging(true)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+  }
+
+  const applyDrag = (clientX) => {
+    const delta = clientX - dragStartX.current
+    let newWidth
+    if (sidebarOpen) {
+      newWidth = dragStartWidth.current - delta
+    } else {
+      newWidth = -delta
+    }
+    if (newWidth <= COLLAPSE_THRESHOLD) {
+      setSidebarOpen(false)
+    } else {
+      setSidebarOpen(true)
+      setSidebarWidth(Math.min(Math.max(newWidth, MIN_WIDTH), MAX_WIDTH))
+    }
+  }
+
+  const onNotchPointerMove = (e) => {
+    if (dragStartX.current === null) return
+    e.preventDefault()
+    applyDrag(e.clientX)
+  }
+
+  const onNotchPointerUp = (e) => {
+    if (dragStartX.current === null) return
+    const delta = e.clientX - dragStartX.current
+    if (Math.abs(delta) <= CLICK_THRESHOLD) {
+      setSidebarOpen(!sidebarOpen)
+    } else {
+      applyDrag(e.clientX)
+    }
+    dragStartX.current = null
+    dragStartWidth.current = null
+    setDragging(false)
+  }
+
+  const onNotchPointerCancel = () => {
+    dragStartX.current = null
+    dragStartWidth.current = null
+    setDragging(false)
+  }
+
+  const currentFont = FONTS[fontIndex];
 
   return (
     <div className="h-screen bg-slate-50 flex flex-col overflow-hidden">
-      {/* Header */}
-      <header className="no-print bg-white border-b border-slate-200 shrink-0">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <FileText className="w-5 h-5 text-blue-600" />
-            <h1 className="text-lg font-bold text-slate-800 hidden sm:block">Fichas</h1>
-          </div>
-
-          <NameInput onAdd={addName} />
-
-          <div className="flex items-center gap-1">
-            <button
-              onClick={() => setShowImport(true)}
-              className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors"
-              title="Importar"
-            >
-              <FileUp className="w-5 h-5" />
-            </button>
-            <button
-              onClick={() => setShowSidebar(!showSidebar)}
-              className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors relative"
-              title="Lista"
-            >
-              <List className="w-5 h-5" />
-              {names.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 bg-blue-500 text-white text-[10px] font-bold w-4 h-4 rounded-full flex items-center justify-center">
-                  {names.length > 99 ? '99+' : names.length}
-                </span>
-              )}
-            </button>
-            <div className="w-px h-6 bg-slate-200 mx-1 hidden sm:block" />
-            <button
-              onClick={handlePrint}
-              disabled={names.length === 0}
-              className="p-2 text-slate-500 hover:text-slate-700 hover:bg-slate-100 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Imprimir"
-            >
-              <Printer className="w-5 h-5" />
-            </button>
-            <button
-              onClick={handleDownloadPDF}
-              disabled={names.length === 0}
-              className="p-2 text-white bg-blue-600 hover:bg-blue-700 rounded-lg transition-colors disabled:opacity-40 disabled:cursor-not-allowed"
-              title="Descargar PDF"
-            >
-              <Download className="w-5 h-5" />
-            </button>
-          </div>
-        </div>
-      </header>
-
       <div className="flex flex-1 min-h-0">
         {/* Main content - Preview */}
         <main className="no-print flex-1 min-w-0 p-4 sm:p-6 flex flex-col">
-          {names.length === 0 ? (
-            <div className="flex-1 flex items-center justify-center">
-              <div className="text-center py-12">
-                <div className="w-20 h-20 bg-slate-100 rounded-2xl flex items-center justify-center mx-auto mb-4">
-                  <FileText className="w-10 h-10 text-slate-300" />
-                </div>
-                <p className="text-slate-500 text-lg font-medium">Sin tarjetas</p>
-                <p className="text-slate-400 text-sm mt-1">
-                  Escribe un nombre o importa una lista
-                </p>
-              </div>
-            </div>
-          ) : (
-            <CardPreview pages={pages} currentPage={currentPage} onPageChange={setCurrentPage} onEdit={editName} />
-          )}
+          <CardPreview
+            pages={pages}
+            currentPage={currentPage}
+            onPageChange={setCurrentPage}
+            onEdit={editName}
+            onAddName={addName}
+            onPrint={handlePrint}
+            canPrint={totalFilled > 0}
+            onAddPage={addPage}
+            onRemovePage={removePage}
+            pagesLength={pages.length}
+            fontFamily={currentFont.family}
+          />
         </main>
 
-        {/* Sidebar - Names list */}
-        {showSidebar && (
-          <>
-            <div
-              className="no-print fixed inset-0 bg-black/30 z-40 lg:hidden"
-              onClick={() => setShowSidebar(false)}
-            />
-            <aside className="no-print w-80 bg-white border-l border-slate-200 flex flex-col shrink-0 z-50 lg:relative shadow-xl lg:shadow-none">
-              <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-                <h2 className="font-semibold text-slate-700 text-sm">
-                  Nombres ({names.length})
-                </h2>
-                <div className="flex items-center gap-1">
-                  {names.length > 0 && (
-                    <button
-                      onClick={clearAll}
-                      className="text-xs text-red-500 hover:text-red-600 px-2 py-1 hover:bg-red-50 rounded transition-colors"
-                    >
-                      Limpiar
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setShowSidebar(false)}
-                    className="p-1 text-slate-400 hover:text-slate-600 rounded hover:bg-slate-100 lg:hidden"
+        {/* Notch + Sidebar */}
+        <div className="flex shrink-0">
+          <div className="no-print flex items-center">
+            <button
+              onPointerDown={onNotchPointerDown}
+              onPointerMove={onNotchPointerMove}
+              onPointerUp={onNotchPointerUp}
+              onPointerCancel={onNotchPointerCancel}
+              className="w-4 h-20 bg-slate-100 hover:bg-slate-200 border border-slate-300 flex flex-col items-center justify-center transition-colors rounded-l-md z-10 cursor-col-resize"
+              style={{ touchAction: 'none', userSelect: 'none', cursor: 'col-resize' }}
+              aria-label={sidebarOpen ? "Ocultar lista de nombres" : "Mostrar lista de nombres"}
+              aria-pressed={sidebarOpen}
+            >
+              <div className="flex flex-col gap-[3px] pointer-events-none">
+                <div className="w-[3px] h-[3px] rounded-full bg-slate-500" />
+                <div className="w-[3px] h-[3px] rounded-full bg-slate-500" />
+                <div className="w-[3px] h-[3px] rounded-full bg-slate-500" />
+              </div>
+            </button>
+          </div>
+
+          {sidebarOpen && (
+            <aside
+              className="bg-white flex flex-col border-slate-200 shrink-0 no-print"
+              style={{ width: `${sidebarWidth}px` }}
+            >
+              {/* Toolbar */}
+              <div className="p-3 border-b border-slate-200 flex flex-col gap-3 bg-slate-50/70">
+
+                {/* Fuente */}
+                <div className="flex flex-col gap-1">
+                  <label
+                    htmlFor="font-select"
+                    className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wide"
                   >
-                    <X className="w-4 h-4" />
-                  </button>
+                    <Type className="w-3.5 h-3.5" />
+                    Fuente
+                  </label>
+                  <select
+                    id="font-select"
+                    value={fontIndex}
+                    onChange={(e) => setFontIndex(Number(e.target.value))}
+                    className="w-full text-sm border border-slate-200 rounded-lg px-2.5 py-2 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-blue-300"
+                  >
+                    {FONTS.map((f, i) => (
+                      <option key={i} value={i}>
+                        {f.name}
+                      </option>
+                    ))}
+                  </select>
                 </div>
+              </div>
+
+              <div className="flex items-center justify-between px-3 py-3 border-b border-slate-100">
+                <h2 className="font-semibold text-slate-700 text-sm">
+                  Nombres ({totalFilled})
+                </h2>
+                {totalFilled > 0 && (
+                  <Button variant="danger" size="sm" onClick={clearAll}>
+                    Limpiar
+                  </Button>
+                )}
               </div>
 
               <div className="flex-1 overflow-y-auto">
-                {names.length === 0 ? (
+                {totalFilled === 0 ? (
                   <div className="p-8 text-center">
                     <p className="text-sm text-slate-400">Vacío</p>
                   </div>
                 ) : (
                   <div className="p-3 flex flex-wrap gap-2 content-start">
-                    {names.map((name, index) => (
-                      <NameItem
-                        key={index}
-                        name={name}
-                        onEdit={(newName) => editName(index, newName)}
-                        onRemove={() => removeName(index)}
-                      />
-                    ))}
+                    {pages.flat().map((name, index) =>
+                      name && name.trim() ? (
+                        <NameItem
+                          key={index}
+                          name={name}
+                          onEdit={(newName) => editName(index, newName)}
+                          onRemove={() => removeName(index)}
+                        />
+                      ) : null
+                    )}
                   </div>
                 )}
               </div>
+
+              <div className="p-3 border-t border-slate-200 flex flex-col gap-2">
+                <Button
+                  onClick={() => setShowImport(true)}
+                  className="!w-full !justify-center"
+                  title="Importar"
+                  aria-label="Importar nombres"
+                >
+                  <FileUp className="w-5 h-5" />
+                  <span>Importar</span>
+                </Button>
+                <Button
+                  variant="primary"
+                  onClick={handleDownloadPDF}
+                  disabled={totalFilled === 0}
+                  className="!w-full !justify-center"
+                  title="Descargar PDF"
+                  aria-label="Descargar PDF"
+                >
+                  <Download className="w-5 h-5" />
+                  <span>Descargar PDF</span>
+                </Button>
+              </div>
             </aside>
-          </>
-        )}
+          )}
+        </div>
       </div>
 
-      {createPortal(<PrintLayout ref={printRef} pages={pages} />, document.body)}
+      {createPortal(
+        <PrintLayout
+          ref={printRef}
+          pages={pages}
+          fontFamily={currentFont.family}
+        />,
+        document.body,
+      )}
 
       {showImport && (
         <ImportNames
@@ -268,7 +347,7 @@ function App() {
         />
       )}
     </div>
-  )
+  );
 }
 
-export default App
+export default App;
