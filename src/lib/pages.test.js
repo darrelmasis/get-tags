@@ -5,6 +5,7 @@ import {
   countFilled,
   absToPos,
   setCard,
+  addToFirstEmpty,
   importIntoPages,
   addPage,
   removeLastPage,
@@ -69,6 +70,27 @@ describe("removeName safety", () => {
     expect(pages[0][0]).toBe("A");
     expect(pages[0][2]).toBe("C");
     expect(countFilled(pages)).toBe(2);
+  });
+});
+
+describe("addToFirstEmpty", () => {
+  it("fills the earliest empty slot without moving existing names", () => {
+    let pages = setCard([[]], 7, "luis"); // typed directly in center card
+    pages = addToFirstEmpty(pages, "maria");
+    expect(pages[0][7]).toBe("LUIS"); // stays in place
+    expect(pages[0][0]).toBe("MARIA"); // fills first empty
+    expect(countFilled(pages)).toBe(2);
+  });
+
+  it("appends at the end when no empty slot exists", () => {
+    let pages = [["A", "B", "C"]];
+    pages = addToFirstEmpty(pages, "d");
+    expect(pages[0][3]).toBe("D");
+  });
+
+  it("ignores blank names", () => {
+    const pages = [["A"]];
+    expect(addToFirstEmpty(pages, "   ")).toBe(pages);
   });
 });
 

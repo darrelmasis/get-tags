@@ -9,10 +9,10 @@ import ImportNames from "./components/ImportNames";
 import useLocalStorage from "./hooks/useLocalStorage";
 import { FONTS, loadGoogleFont } from "./fonts";
 import {
-  chunkIntoPages,
-  flattenPages,
   countFilled,
   setCard,
+  addToFirstEmpty,
+  CARDS_PER_PAGE,
   importIntoPages,
   addPage as addPageToState,
   removeLastPage,
@@ -43,10 +43,12 @@ function App() {
 
   const addName = (name) => {
     if (!name.trim()) return
-    setPages((prev) => {
-      const flat = flattenPages(prev).filter((n) => n && n.trim())
-      return chunkIntoPages([...flat, name.trim().toUpperCase()])
-    })
+    const value = name.trim().toUpperCase()
+    const flat = pages.flat()
+    let target = flat.findIndex((n) => !(n && n.trim()))
+    if (target === -1) target = flat.length
+    setPages((prev) => addToFirstEmpty(prev, value))
+    setCurrentPage(Math.floor(target / CARDS_PER_PAGE))
   }
 
   const importNames = (newNames) => {

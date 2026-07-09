@@ -34,6 +34,15 @@ export function setCard(pages, absIndex, value) {
   return next
 }
 
+export function addToFirstEmpty(pages, name) {
+  const value = name && String(name).trim()
+  if (!value) return pages
+  const flat = flattenPages(pages)
+  let target = flat.findIndex((n) => !(n && String(n).trim()))
+  if (target === -1) target = flat.length
+  return setCard(pages, target, value)
+}
+
 export function importIntoPages(pages, newNames) {
   const flat = flattenPages(pages).filter((n) => n && String(n).trim())
   const merged = [...flat, ...newNames.map((n) => String(n).toUpperCase())]
