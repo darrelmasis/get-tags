@@ -7,8 +7,8 @@ const PAGE_HEIGHT = 816
 const CARDS_PER_PAGE = 15
 
 function CardPreview({ pages, currentPage, onPageChange, onEdit }) {
-  const containerRef = useRef(null)
-  const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
+  const previewRef = useRef(null)
+  const [previewSize, setPreviewSize] = useState({ w: 0, h: 0 })
 
   const pageNames = pages[currentPage] || []
   const cards = [...pageNames]
@@ -17,31 +17,27 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit }) {
   }
 
   useEffect(() => {
-    const container = containerRef.current
-    if (!container) return
+    const el = previewRef.current
+    if (!el) return
 
-    const updateDimensions = () => {
-      setDimensions({
-        width: container.offsetWidth,
-        height: container.offsetHeight,
-      })
+    const update = () => {
+      setPreviewSize({ w: el.offsetWidth, h: el.offsetHeight })
     }
 
-    updateDimensions()
+    update()
 
-    const observer = new ResizeObserver(updateDimensions)
-    observer.observe(container)
-
+    const observer = new ResizeObserver(update)
+    observer.observe(el)
     return () => observer.disconnect()
   }, [])
 
-  const scaleByWidth = (dimensions.width - 40) / PAGE_WIDTH
-  const scaleByHeight = (dimensions.height - 100) / PAGE_HEIGHT
-  const scale = Math.min(scaleByWidth, scaleByHeight, 0.8)
+  const scaleByWidth = previewSize.w / PAGE_WIDTH
+  const scaleByHeight = previewSize.h / PAGE_HEIGHT
+  const scale = Math.min(scaleByWidth, scaleByHeight, 0.85)
   const finalScale = Math.max(scale, 0.15)
 
   return (
-    <div ref={containerRef} className="w-full h-full flex-1 min-h-0">
+    <div className="w-full h-full flex-1 min-h-0">
       <div className="bg-slate-200/80 p-3 sm:p-5 rounded-2xl h-full flex flex-col">
         <div className="flex justify-between items-center mb-3">
           <h3 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Vista Previa</h3>
@@ -50,15 +46,18 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit }) {
           </span>
         </div>
 
-        <div className="flex-1 flex items-center justify-center overflow-hidden min-h-0">
-          <div
-            className="bg-white rounded-xl overflow-hidden shadow-sm"
-            style={{
-              width: dimensions.width > 0 ? `${PAGE_WIDTH * finalScale}px` : '100%',
-              height: dimensions.width > 0 ? `${PAGE_HEIGHT * finalScale}px` : 'auto',
-            }}
-          >
-            {dimensions.width > 0 && (
+        <div
+          ref={previewRef}
+          className="flex-1 flex items-center justify-center overflow-hidden min-h-0"
+        >
+          {previewSize.w > 0 && (
+            <div
+              className="bg-white rounded-xl overflow-hidden shadow-sm"
+              style={{
+                width: `${PAGE_WIDTH * finalScale}px`,
+                height: `${PAGE_HEIGHT * finalScale}px`,
+              }}
+            >
               <div
                 className="page"
                 style={{
@@ -76,8 +75,8 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit }) {
                   ))}
                 </div>
               </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
 
         {pages.length > 1 && (
