@@ -3,7 +3,7 @@ import NameCard from './NameCard'
 
 const CARDS_PER_PAGE = 15
 
-const PrintLayout = forwardRef(({ pages, fontFamily, borderRadius, showBorders }, ref) => {
+const PrintLayout = forwardRef(({ pages, fontFamily, borderRadius, showBorders, borderStyle }, ref) => {
   const displayPages = pages.length > 0 ? pages : [[]]
 
   return (
@@ -22,7 +22,7 @@ const PrintLayout = forwardRef(({ pages, fontFamily, borderRadius, showBorders }
           >
             <div className="cards-grid">
               {cards.map((name, cardIndex) => (
-                <NameCard key={cardIndex} name={name} fontFamily={fontFamily} borderRadius={borderRadius} showBorders={showBorders} />
+                <NameCard key={cardIndex} name={name} fontFamily={fontFamily} borderRadius={borderRadius} showBorders={showBorders} borderStyle={borderStyle} />
               ))}
             </div>
           </div>

@@ -102,6 +102,12 @@ button:disabled,
   box-shadow: none !important;
 }
 
+.cards-grid.preview-mode .card.is-empty {
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 .card:not(.empty-card):hover {
   border-color: #94a3b8;
   box-shadow: 0 1px 4px rgba(0,0,0,0.08);

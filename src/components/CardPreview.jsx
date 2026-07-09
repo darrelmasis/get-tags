@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { ChevronLeft, ChevronRight, Plus, Minus, X, Printer } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Plus, Minus, X, Printer, Eye, Pencil } from 'lucide-react'
 import NameCard from './NameCard'
 import Button from './Button'
 
@@ -7,12 +7,13 @@ const PAGE_WIDTH = 1056
 const PAGE_HEIGHT = 816
 const CARDS_PER_PAGE = 15
 
-function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPrint, canPrint, onAddPage, onRemovePage, pagesLength, fontFamily, borderRadius, showBorders }) {
+function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPrint, canPrint, onAddPage, onRemovePage, pagesLength, fontFamily, borderRadius, showBorders, borderStyle }) {
   const previewRef = useRef(null)
   const inputRef = useRef(null)
   const [previewSize, setPreviewSize] = useState({ w: 0, h: 0 })
   const [newName, setNewName] = useState('')
   const [inputOpen, setInputOpen] = useState(false)
+  const [previewMode, setPreviewMode] = useState(false)
 
   const submitNewName = (e) => {
     e.preventDefault()
@@ -91,22 +92,39 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPr
                   transformOrigin: 'top left',
                 }}
               >
-                <div className="cards-grid">
+                <div className={`cards-grid${previewMode ? ' preview-mode' : ''}`}>
                   {cards.map((name, index) => (
                     <NameCard
                       key={index}
                       name={name}
-                      onEdit={(val) => onEdit(currentPage * 15 + index, val)}
-                      showLogo={totalNames === 0 && index === Math.floor(CARDS_PER_PAGE / 2)}
+                      onEdit={previewMode ? undefined : (val) => onEdit(currentPage * 15 + index, val)}
+                      showLogo={!previewMode && totalNames === 0 && index === Math.floor(CARDS_PER_PAGE / 2)}
                       fontFamily={fontFamily}
                       borderRadius={borderRadius}
                       showBorders={showBorders}
+                      borderStyle={borderStyle}
                     />
                   ))}
                 </div>
               </div>
             </div>
           )}
+
+          <button
+            type="button"
+            onClick={() => setPreviewMode((v) => !v)}
+            className={`absolute top-3 right-3 z-20 flex items-center gap-1.5 px-3 h-10 rounded-full shadow-lg border transition-colors ${
+              previewMode
+                ? 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700'
+                : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50 hover:text-slate-800'
+            }`}
+            aria-pressed={previewMode}
+            aria-label={previewMode ? 'Salir de vista previa' : 'Vista previa'}
+            title={previewMode ? 'Salir de vista previa' : 'Vista previa (solo rellenas)'}
+          >
+            {previewMode ? <Pencil className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+            <span className="text-sm font-medium">{previewMode ? 'Editar' : 'Vista previa'}</span>
+          </button>
 
           <button
             type="button"
@@ -126,10 +144,10 @@ function CardPreview({ pages, currentPage, onPageChange, onEdit, onAddName, onPr
             type="button"
             onClick={() => setInputOpen(true)}
             className={`absolute bottom-3 right-3 z-20 w-14 h-14 rounded-full bg-blue-600 text-white shadow-lg flex items-center justify-center hover:bg-blue-700 transition-all duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] ${
-              inputOpen ? 'opacity-0 scale-50 rotate-90 pointer-events-none' : 'opacity-100 scale-100 rotate-0'
+              inputOpen || previewMode ? 'opacity-0 scale-50 rotate-90 pointer-events-none' : 'opacity-100 scale-100 rotate-0'
             }`}
             aria-label="Agregar nombre"
-            tabIndex={inputOpen ? -1 : 0}
+            tabIndex={inputOpen || previewMode ? -1 : 0}
           >
             <Plus className="w-7 h-7" />
           </button>

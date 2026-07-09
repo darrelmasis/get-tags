@@ -26,6 +26,7 @@ function App() {
   const [fontIndex, setFontIndex] = useLocalStorage("fichas-font-v2", 1)
   const [borderRadius, setBorderRadius] = useLocalStorage("fichas-radius", 24)
   const [showBorders, setShowBorders] = useLocalStorage("fichas-borders", true)
+  const [borderStyle, setBorderStyle] = useLocalStorage("fichas-border-style", "solid")
   const [sidebarOpen, setSidebarOpen] = useLocalStorage("fichas-sidebar", true)
   const [sidebarWidth, setSidebarWidth] = useLocalStorage("fichas-sidebar-width", 224)
   const printRef = useRef(null);
@@ -235,6 +236,7 @@ function App() {
             fontFamily={currentFont.family}
             borderRadius={borderRadius}
             showBorders={showBorders}
+            borderStyle={borderStyle}
           />
         </main>
 
@@ -310,6 +312,33 @@ function App() {
                         aria-label={`Bordes ${r.label}`}
                       >
                         {r.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tipo de borde */}
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                    Tipo de borde
+                  </span>
+                  <div className="flex gap-1.5">
+                    {[
+                      { label: "Continuo", value: "solid" },
+                      { label: "Discontinuo", value: "dashed" },
+                    ].map((s) => (
+                      <button
+                        key={s.value}
+                        onClick={() => setBorderStyle(s.value)}
+                        disabled={!showBorders}
+                        className={`flex-1 text-xs py-1.5 rounded-md border transition-colors disabled:opacity-40 disabled:cursor-not-allowed ${
+                          borderStyle === s.value
+                            ? "bg-blue-600 text-white border-blue-600"
+                            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-100"
+                        }`}
+                        aria-pressed={borderStyle === s.value}
+                      >
+                        {s.label}
                       </button>
                     ))}
                   </div>
@@ -410,6 +439,7 @@ function App() {
           fontFamily={currentFont.family}
           borderRadius={borderRadius}
           showBorders={showBorders}
+          borderStyle={borderStyle}
         />,
         document.body,
       )}
