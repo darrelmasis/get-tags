@@ -1,5 +1,6 @@
 import { useState, useRef } from 'react'
 import { X, Upload, FileText } from 'lucide-react'
+import Button from './Button'
 
 function ImportNames({ onImport, onClose }) {
   const [text, setText] = useState('')
@@ -44,12 +45,13 @@ function ImportNames({ onImport, onClose }) {
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-slate-100">
           <h3 className="font-semibold text-slate-800">Importar Nombres</h3>
-          <button
-            onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-slate-100 rounded-lg transition-colors"
-          >
-            <X className="w-4 h-4" />
-          </button>
+           <Button
+             onClick={onClose}
+             className="!p-1.5"
+             aria-label="Cerrar"
+           >
+             <X className="w-4 h-4" />
+           </Button>
         </div>
 
         <div className="p-5 space-y-4">
@@ -63,13 +65,14 @@ function ImportNames({ onImport, onClose }) {
               onChange={handleFileImport}
               className="hidden"
             />
-            <button
+            <Button
+              variant="ghost"
               onClick={() => fileInputRef.current.click()}
-              className="w-full px-4 py-4 border-2 border-dashed border-slate-200 rounded-xl text-slate-400 hover:border-blue-400 hover:text-blue-500 hover:bg-blue-50/50 transition-all flex items-center justify-center gap-3"
+              className="!w-full !p-4 !rounded-xl !border-2 !border-dashed !border-slate-200 hover:!border-blue-400 hover:!text-blue-500 hover:!bg-blue-50/50 !gap-3"
             >
               <Upload className="w-5 h-5" />
               <span className="text-sm font-medium">Seleccionar CSV o TXT</span>
-            </button>
+            </Button>
           </div>
 
           <div className="relative">
@@ -96,20 +99,21 @@ function ImportNames({ onImport, onClose }) {
           </div>
 
           <div className="flex gap-2">
-            <button
+            <Button
               onClick={onClose}
-              className="flex-1 px-4 py-2.5 text-sm font-medium text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition-colors"
+              className="!flex-1 !rounded-xl !px-4 !py-2.5 !text-slate-600 !bg-slate-100 hover:!bg-slate-200"
             >
               Cancelar
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="primary"
               onClick={handleTextImport}
               disabled={!text.trim()}
-              className="flex-1 px-4 py-2.5 text-sm font-medium text-white bg-blue-600 hover:bg-blue-700 rounded-xl transition-colors disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              className="!flex-1 !rounded-xl !px-4 !py-2.5"
             >
               <FileText className="w-4 h-4" />
               Importar
-            </button>
+            </Button>
           </div>
         </div>
       </div>
