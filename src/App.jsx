@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
+import { createPortal } from 'react-dom'
 import { FileUp, List, Printer, Download, FileText, X } from 'lucide-react'
 import NameInput from './components/NameInput'
 import NameItem from './components/NameItem'
@@ -258,7 +259,7 @@ function App() {
         )}
       </div>
 
-      <PrintLayout ref={printRef} pages={pages} />
+      {createPortal(<PrintLayout ref={printRef} pages={pages} />, document.body)}
 
       {showImport && (
         <ImportNames
