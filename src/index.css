@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+@font-face {
+  font-family: "Futura LT Condensed Bold";
+  src: url("/fonts/FuturaLT-CondensedBold.woff2") format("woff2"),
+       url("/fonts/FuturaLT-CondensedBold.woff") format("woff"),
+       url("/fonts/FuturaLT-CondensedBold.ttf") format("truetype");
+  font-weight: 700;
+  font-style: normal;
+  font-display: swap;
+}
+
 @theme {
   --font-futura: "Futura LT Condensed Bold", "Barlow Condensed", sans-serif;
   --color-primary: #2563eb;
